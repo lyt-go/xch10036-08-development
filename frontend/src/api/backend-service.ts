@@ -1,8 +1,9 @@
 import { request } from './client'
 import { moduleMeta } from '@/data/modules'
-import type { ActionResult, EntryRow, OverviewResult, PageResult } from '@/data/types'
+import type { ActionResult, EntryRow, EvidenceEligibility, OverviewResult, PageResult } from '@/data/types'
 
 export { moduleMeta }
+export type { EvidenceEligibility, EvidenceMaterial } from '@/data/types'
 
 export async function listEntries(
   key: string,
@@ -97,5 +98,11 @@ export async function fetchSensorDataChain(sensorNo: string): Promise<{
 }> {
   const response = await request(`/api/cross/sensor/${encodeURIComponent(sensorNo)}/data`)
   if (!response.ok) throw new Error('传感器关联数据读取失败')
+  return await response.json()
+}
+
+export async function fetchEvidenceEligibility(reportId: number): Promise<EvidenceEligibility> {
+  const response = await request(`/api/cross/reports/${reportId}/evidence-eligibility`)
+  if (!response.ok) throw new Error('报告证据发布资格读取失败')
   return await response.json()
 }

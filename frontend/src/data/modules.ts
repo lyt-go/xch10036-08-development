@@ -242,6 +242,18 @@ export const MODULES: ModuleMeta[] = [
     actionTargets: {"提交审核": "待审核", "审核发布": "已发布", "归档报告": "已归档"},
     metrics: ["报告总数", "已发布数", "待审核数"],
   },
+  {
+    key: "displacement_withdrawal",
+    name: "位移复核撤回单",
+    entity: "撤回单",
+    desc: "位移复核人员凭复核依据撤回本测点本轮已签结果，撤回结论带撤回去向落入报告待审清单；只影响本测点，隔壁支座与其他测点的复核继续有效。同编号重试按原撤回单只记一次。",
+    fields: ["撤回单编号", "测点编号", "复核依据", "撤回原因", "撤回去向", "复核人", "撤回时间", "处理时间", "清单变更结果", "备注说明"],
+    statuses: ["待确认", "已退回", "已驳回"],
+    actions: ["确认撤回", "驳回撤回"],
+    hold: null,
+    actionTargets: {"确认撤回": "已退回", "驳回撤回": "已驳回"},
+    metrics: ["撤回单总数", "已退回数", "待确认数"],
+  },
 ]
 
 export const MODULE_BY_KEY: Map<string, ModuleMeta> = new Map(

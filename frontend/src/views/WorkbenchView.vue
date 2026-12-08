@@ -109,6 +109,41 @@
       </div>
     </div>
 
+    <!-- 报告证据发布资格面板（依据位移复核撤回单） -->
+    <div v-if="eligibility" class="cross-ref-panel eligibility-panel" data-testid="eligibility-panel">
+      <h4>位移证据发布资格 - {{ eligibility.报告编号 }}（{{ eligibility.对应桥梁 }}）</h4>
+      <p class="eligibility-verdict" :class="{ blocked: !eligibility.放行发布, allowed: eligibility.放行发布 }">
+        {{ eligibility.办理去向说明 }}
+      </p>
+      <table v-if="eligibility.材料.length" class="data-table eligibility-table">
+        <thead>
+          <tr>
+            <th>测点编号</th>
+            <th>当前状态</th>
+            <th>发布资格</th>
+            <th>正式撤回单</th>
+            <th>历次正式撤回单</th>
+            <th>待确认撤回</th>
+            <th>清单变更结果</th>
+            <th>说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="material in eligibility.材料" :key="material.测点编号" :data-eligible="String(material.有发布资格)">
+            <td>{{ material.测点编号 }}</td>
+            <td>{{ material.当前状态 }}</td>
+            <td>{{ material.有发布资格 ? '有资格' : '已失去资格' }}</td>
+            <td>{{ material.正式撤回单 ?? '—' }}</td>
+            <td>{{ material.历次正式撤回单?.join('、') || '—' }}</td>
+            <td>{{ material.待确认撤回 ?? '—' }}</td>
+            <td>{{ material.清单变更结果 ?? '—' }}</td>
+            <td>{{ material.说明 }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-else class="cross-empty">该报告暂无位移证据材料</p>
+    </div>
+
     <div v-if="showCreate" class="modal-backdrop" data-testid="create-modal">
       <form class="modal" @submit.prevent="submitCreate">
         <h3>登记{{ meta.entity }}</h3>
@@ -142,8 +177,9 @@ import {
   moduleMeta,
   runAction as applyAction,
   fetchCrossRefs,
+  fetchEvidenceEligibility,
 } from '@/api/backend-service'
-import type { EntryRow } from '@/data/types'
+import type { EntryRow, EvidenceEligibility } from '@/data/types'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
@@ -163,19 +199,30 @@ const crossRefs = ref<{
   total_outgoing: number
   total_incoming: number
 } | null>(null)
+const eligibility = ref<EvidenceEligibility | null>(null)
 
 async function toggleRefs(row: EntryRow) {
   if (expandedRow.value === row.id) {
     expandedRow.value = null
     crossRefs.value = null
+    eligibility.value = null
     return
   }
   expandedRow.value = Number(row.id)
   crossRefs.value = null
+  eligibility.value = null
   try {
     crossRefs.value = await fetchCrossRefs(meta.key, Number(row.id))
   } catch (e) {
     errorMessage.value = e instanceof Error ? e.message : '关联信息加载失败'
+  }
+  // 报告模块额外查明位移证据的发布资格（撤回单拦截结果）。
+  if (meta.key === 'report_generate') {
+    try {
+      eligibility.value = await fetchEvidenceEligibility(Number(row.id))
+    } catch (e) {
+      errorMessage.value = e instanceof Error ? e.message : '证据发布资格加载失败'
+    }
   }
 }
 
@@ -318,5 +365,28 @@ onMounted(reload)
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.eligibility-verdict {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.eligibility-verdict.blocked {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+.eligibility-verdict.allowed {
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+.eligibility-table {
+  font-size: 12px;
+}
+.eligibility-table th,
+.eligibility-table td {
+  padding: 6px 8px;
 }
 </style>

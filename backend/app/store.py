@@ -170,6 +170,7 @@ class Store:
             "crack_monitor": "记录编号",
             "ai_model_config": "模型名称",
             "report_generate": "报告编号",
+            "displacement_withdrawal": "撤回单编号",
         }
         field = title_fields.get(module)
         if field:

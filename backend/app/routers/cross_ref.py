@@ -104,6 +104,25 @@ def load_test_repair_chain(test_id: int) -> dict[str, Any]:
     }
 
 
+@router.get("/reports/{report_id}/evidence-eligibility")
+def report_evidence_eligibility(report_id: int) -> dict[str, Any]:
+    """报告审核发布前，查明各位移证据材料是否仍有发布资格。
+
+    依据位移复核撤回单：已正式撤回（含待审清单变更失败）的材料失去资格，
+    待确认撤回单只挂提示、不能当成正式依据，无撤回测点按独立范围继续有效。
+    """
+    from app.services.displacement_withdrawal import DisplacementWithdrawalService
+
+    service = DisplacementWithdrawalService()
+    result = service.report_evidence_eligibility(report_id)
+    if not result.get("ok"):
+        raise HTTPException(status_code=404, detail=result["message"])
+    allowed, message, _ = service.guard_report_publish(report_id)
+    result["放行发布"] = allowed
+    result["办理去向说明"] = message
+    return result
+
+
 def _summarize(module: str, row: dict[str, Any]) -> dict[str, Any]:
     """提取记录的关键摘要字段。"""
     key_fields = {
@@ -127,6 +146,10 @@ def _summarize(module: str, row: dict[str, Any]) -> dict[str, Any]:
         "crack_monitor": ["id", "记录编号", "对应桥梁", "裂缝位置", "裂缝宽度", "status"],
         "ai_model_config": ["id", "模型编号", "模型名称", "预测目标", "status"],
         "report_generate": ["id", "报告编号", "对应桥梁", "报告类型", "评估等级", "status"],
+        "displacement_withdrawal": [
+            "id", "撤回单编号", "测点编号", "复核依据", "撤回去向",
+            "清单变更结果", "status",
+        ],
     }
     fields = key_fields.get(module, ["id", "status"])
     return {k: row.get(k) for k in fields if k in row}
